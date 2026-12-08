@@ -4,6 +4,8 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace {
 
@@ -46,12 +48,68 @@ void test_gap_alignment() {
           "Gapped alignment identity should be 75 percent");
 }
 
+void test_mismatch_scoring() {
+    const ScoringParameters scoring{3, -1, -5};
+    const AlignmentResult result = smith_waterman("ACGT", "AGGT", scoring);
+    check(result.score == 8, "Alignment containing one mismatch should score 8");
+    check(result.aligned_sequence1 == "ACGT", "Unexpected mismatch alignment 1");
+    check(result.aligned_sequence2 == "AGGT", "Unexpected mismatch alignment 2");
+    check(std::fabs(result.identity_percent - 75.0) < 0.000001,
+          "Mismatch alignment identity should be 75 percent");
+}
+
 void test_no_positive_match() {
     const AlignmentResult result = smith_waterman("AAAA", "TTTT");
     check(result.score == 0, "All-mismatch sequences should have score zero");
     check(result.aligned_sequence1.empty() && result.aligned_sequence2.empty(),
           "Zero-score alignment should be empty");
     check(result.identity_percent == 0.0, "Empty alignment identity should be zero");
+}
+
+void test_unknown_base_behavior() {
+    const AlignmentResult result = smith_waterman("NN", "NN");
+    check(result.score == 4, "Matching N bases should use the match score");
+    check(std::fabs(result.identity_percent - 100.0) < 0.000001,
+          "N-to-N columns should count as identical in engine output");
+}
+
+void test_optional_scoring_matrix_and_traceback() {
+    const ScoringParameters scoring{2, -1, -1};
+    const SmithWatermanOptions options{true, kMaxMatrixExportCells};
+    const AlignmentResult result = smith_waterman("ACGT", "AGT", scoring, options);
+
+    check(result.matrix_rows == 5 && result.matrix_columns == 4,
+          "Unexpected exported scoring-matrix dimensions");
+    check(result.scoring_matrix.size() == 20,
+          "Exported matrix should contain every dynamic-programming cell");
+    check(result.scoring_matrix[2 * result.matrix_columns + 2] == 1,
+          "Unexpected known scoring-matrix cell");
+    check(result.scoring_matrix[4 * result.matrix_columns + 3] == 5,
+          "The matrix maximum should equal the optimal alignment score");
+    const std::vector<std::pair<std::size_t, std::size_t>> expected_path{
+        {1, 1}, {2, 1}, {3, 2}, {4, 3}};
+    check(result.traceback_path == expected_path,
+          "Traceback path should identify the actual DP cells");
+}
+
+void test_resource_and_export_limits() {
+    bool rejected_large_matrix = false;
+    try {
+        smith_waterman(std::string(2000, 'A'), std::string(2000, 'C'));
+    } catch (const std::length_error&) {
+        rejected_large_matrix = true;
+    }
+    check(rejected_large_matrix, "Engine should reject matrices above its cell limit");
+
+    bool rejected_large_export = false;
+    try {
+        const SmithWatermanOptions options{true, kMaxMatrixExportCells};
+        smith_waterman(std::string(200, 'A'), std::string(200, 'C'),
+                       ScoringParameters(), options);
+    } catch (const std::length_error&) {
+        rejected_large_export = true;
+    }
+    check(rejected_large_export, "Engine should reject oversized matrix exports");
 }
 
 void test_validation_and_case_normalization() {
@@ -91,7 +149,11 @@ int main() {
         test_exact_match();
         test_local_region();
         test_gap_alignment();
+        test_mismatch_scoring();
         test_no_positive_match();
+        test_unknown_base_behavior();
+        test_optional_scoring_matrix_and_traceback();
+        test_resource_and_export_limits();
         test_validation_and_case_normalization();
     } catch (const std::exception& error) {
         std::cerr << "Test failed: " << error.what() << '\n';

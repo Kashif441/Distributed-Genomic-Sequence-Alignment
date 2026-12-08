@@ -38,7 +38,8 @@ std::string normalize_dna_sequence(const std::string& sequence) {
 
 AlignmentResult smith_waterman(const std::string& input_sequence1,
                                const std::string& input_sequence2,
-                               const ScoringParameters& scoring) {
+                               const ScoringParameters& scoring,
+                               const SmithWatermanOptions& options) {
     if (scoring.match <= 0) {
         throw std::invalid_argument("Match score must be greater than zero");
     }
@@ -48,6 +49,11 @@ AlignmentResult smith_waterman(const std::string& input_sequence1,
 
     const std::string sequence1 = normalize_dna_sequence(input_sequence1);
     const std::string sequence2 = normalize_dna_sequence(input_sequence2);
+    if (sequence1.size() > kMaxSequenceLength ||
+        sequence2.size() > kMaxSequenceLength) {
+        throw std::length_error("DNA sequences exceed the 100,000-base engine limit");
+    }
+
     const std::size_t rows = sequence1.size() + 1;
     const std::size_t columns = sequence2.size() + 1;
     const std::size_t maximum_matches = std::min(sequence1.size(), sequence2.size());
@@ -58,11 +64,23 @@ AlignmentResult smith_waterman(const std::string& input_sequence1,
         throw std::overflow_error("Match score is too large for these sequences");
     }
 
-    if (columns != 0 && rows > std::vector<long long>().max_size() / columns) {
+    if (columns != 0 && rows > kMaxScoringMatrixCells / columns) {
+        throw std::length_error(
+            "Scoring matrix exceeds the 4,000,000-cell engine limit");
+    }
+    const std::size_t cell_count = rows * columns;
+    if (cell_count > std::vector<long long>().max_size()) {
         throw std::length_error("Sequences are too large for the scoring matrix");
     }
+    if (options.include_matrix &&
+        (options.max_matrix_cells == 0 ||
+         options.max_matrix_cells > kMaxMatrixExportCells ||
+         cell_count > options.max_matrix_cells)) {
+        throw std::length_error(
+            "Scoring matrix export is limited to 40,000 cells");
+    }
+
     const auto start_time = std::chrono::steady_clock::now();
-    const std::size_t cell_count = rows * columns;
     std::vector<long long> scores(cell_count, 0);
     std::vector<TraceDirection> traceback(cell_count, TraceDirection::Stop);
 
@@ -115,6 +133,9 @@ AlignmentResult smith_waterman(const std::string& input_sequence1,
 
     // Follow the stored best-choice directions until the local score reaches zero.
     while (row > 0 && column > 0 && scores[index(row, column)] > 0) {
+        if (options.include_matrix) {
+            result.traceback_path.emplace_back(row, column);
+        }
         const TraceDirection direction = traceback[index(row, column)];
         if (direction == TraceDirection::Diagonal) {
             result.aligned_sequence1.push_back(sequence1[row - 1]);
@@ -151,8 +172,17 @@ AlignmentResult smith_waterman(const std::string& input_sequence1,
             static_cast<double>(result.aligned_sequence1.size());
     }
 
+    if (options.include_matrix) {
+        std::reverse(result.traceback_path.begin(), result.traceback_path.end());
+    }
     const auto end_time = std::chrono::steady_clock::now();
     result.computation_time_ms =
         std::chrono::duration<double, std::milli>(end_time - start_time).count();
+
+    if (options.include_matrix) {
+        result.matrix_rows = rows;
+        result.matrix_columns = columns;
+        result.scoring_matrix = scores;
+    }
     return result;
 }
