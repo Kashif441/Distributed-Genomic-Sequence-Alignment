@@ -1,14 +1,14 @@
 # Distributed-Genomic-Sequence-Alignment
 
-GenomeAlign is a DNA local-alignment project. Phase 1 implements the
-sequential Smith-Waterman algorithm in C++17. MPI, OpenMP, hybrid computing,
-and the Streamlit interface are not part of this phase.
+GenomeAlign is a DNA local-alignment project. The C++17 sequential
+Smith-Waterman engine is integrated with a Streamlit dashboard. OpenMP, MPI,
+and hybrid execution modes are reserved for later phases.
 
 ## Requirements
 
 - A C++17 compiler (for example, `g++`)
 - GNU Make
-- Python 3 (used by the CLI JSON integration test)
+- Python 3 and `venv`
 
 ## Compile
 
@@ -19,6 +19,25 @@ make
 ```
 
 The executable is created at `build/genome_align`.
+
+## Run the dashboard in Ubuntu WSL2
+
+Run these commands from the repository root inside Ubuntu WSL2:
+
+```sh
+sudo apt update
+sudo apt install -y build-essential make python3 python3-venv
+make
+mkdir -p ~/.venvs
+python3 -m venv ~/.venvs/genomealign
+source ~/.venvs/genomealign/bin/activate
+python -m pip install -r backend/requirements.txt
+streamlit run backend/app.py
+```
+
+Streamlit opens the dashboard in a browser. Keep the virtual environment
+active while running the dashboard. The C++ program must be built first; the
+dashboard reports a clear error if `build/genome_align` is missing.
 
 ## Run an alignment
 
@@ -41,13 +60,30 @@ command syntax.
 For example, the second command above reports an alignment score of `5` and
 the aligned sequences `ACGT` and `A-GT`.
 
+## Dashboard behavior
+
+The dashboard accepts manual sequences or one-record FASTA uploads, lets you
+configure the scoring parameters, and runs the existing C++ executable with
+safe subprocess arguments. It displays the alignment, score, identity,
+computation time, and offers a JSON download. Only Sequential is enabled;
+OpenMP, MPI, and Hybrid are visibly unavailable until implemented.
+
+The current C++ JSON does not include the scoring matrix, so a genuine matrix
+heatmap cannot yet be rendered. The dashboard does not recreate the algorithm
+in Python. Its performance section reports the real runtime for the current
+sequential run and marks parallel measurements as unavailable.
+
 ## Test
 
-Run the C++ known-answer tests and the CLI/JSON checks with:
+Run the C++ known-answer tests, CLI/JSON checks, and frontend-to-engine tests
+with:
 
 ```sh
 make test
 ```
+
+Run this command with the dashboard virtual environment activated so the
+Streamlit integration tests can import the frontend.
 
 The tests cover an exact match, a local matching region, a gapped alignment,
 sequences with no positive local match, input validation, and JSON output.

@@ -26,6 +26,7 @@ $(UNIT_TEST): $(TEST_SOURCES) include/smith_waterman.h | $(BUILD_DIR)
 test: $(PROGRAM) $(UNIT_TEST)
 	$(UNIT_TEST)
 	$(PYTHON) tests/test_cli.py $(PROGRAM)
+	$(PYTHON) tests/test_frontend.py
 
 clean:
 	rm -rf $(BUILD_DIR)
