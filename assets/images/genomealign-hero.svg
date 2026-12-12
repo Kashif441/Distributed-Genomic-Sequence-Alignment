@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 600" fill="none">
+  <defs>
+    <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <path d="M22 0H0V22" stroke="#C4E6AD" stroke-opacity=".14"/>
+    </pattern>
+  </defs>
+  <path d="M365 20c177-47 321 74 326 236 5 163-83 290-255 320-170 30-390-5-414-171C-3 238 95 92 222 54c43-13 91-21 143-34Z"
+        fill="#304B3C"/>
+  <circle cx="488" cy="142" r="115" fill="#46634F" fill-opacity=".72"/>
+  <circle cx="493" cy="142" r="83" stroke="#C4E6AD" stroke-opacity=".18"/>
+  <circle cx="493" cy="142" r="61" stroke="#B99762" stroke-opacity=".28"/>
+
+  <path d="M299 76c0 55 130 66 130 121s-130 66-130 121 130 66 130 121"
+        stroke="#C4E6AD" stroke-width="8" stroke-linecap="round"/>
+  <path d="M429 76c0 55-130 66-130 121s130 66 130 121-130 66-130 121"
+        stroke="#B99762" stroke-width="8" stroke-linecap="round"/>
+  <g stroke="#F5F3E9" stroke-linecap="round" stroke-width="4" opacity=".88">
+    <path d="M320 99h88"/>
+    <path d="M345 126h38"/>
+    <path d="M371 154h-14"/>
+    <path d="M399 182h-74"/>
+    <path d="M416 210h-104"/>
+    <path d="M404 238h-80"/>
+    <path d="M382 266h14"/>
+    <path d="M354 294h74"/>
+    <path d="M312 322h104"/>
+    <path d="M324 350h80"/>
+    <path d="M346 378h-14"/>
+    <path d="M374 406h-74"/>
+  </g>
+
+  <g transform="translate(48 280)">
+    <rect width="190" height="180" rx="22" fill="#1C3429" stroke="#C4E6AD" stroke-opacity=".28"/>
+    <rect x="18" y="46" width="154" height="116" rx="8" fill="url(#grid)"/>
+    <path d="M18 46h154v116H18z" stroke="#F5F3E9" stroke-opacity=".24"/>
+    <path d="M56.5 46v116M95 46v116M133.5 46v116M18 75h154M18 104h154M18 133h154"
+          stroke="#F5F3E9" stroke-opacity=".18"/>
+    <path d="m18 133 38.5-29 38.5 0 38.5-58 38.5 29"
+          stroke="#C4E6AD" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="56.5" cy="104" r="5" fill="#B99762"/>
+    <circle cx="95" cy="104" r="5" fill="#B99762"/>
+    <circle cx="133.5" cy="46" r="5" fill="#B99762"/>
+    <text x="20" y="29" fill="#F5F3E9" font-family="Inter, Arial, sans-serif"
+          font-size="10" font-weight="600" letter-spacing="1.2">ILLUSTRATIVE MATRIX</text>
+  </g>
+
+  <g transform="translate(452 350)">
+    <rect width="218" height="118" rx="18" fill="#F5F3E9"/>
+    <text x="20" y="29" fill="#304B3C" font-family="Inter, Arial, sans-serif"
+          font-size="10" font-weight="700" letter-spacing="1.2">ILLUSTRATIVE SEQUENCE</text>
+    <text x="20" y="58" fill="#142820" font-family="monospace" font-size="18"
+          font-weight="700" letter-spacing="4">A C G T</text>
+    <path d="M20 76h178" stroke="#304B3C" stroke-opacity=".2"/>
+    <circle cx="27" cy="96" r="5" fill="#658A55"/>
+    <circle cx="48" cy="96" r="5" fill="#B99762"/>
+    <circle cx="69" cy="96" r="5" fill="#658A55"/>
+    <circle cx="90" cy="96" r="5" fill="#B99762"/>
+    <path d="M111 96h86" stroke="#304B3C" stroke-width="2" stroke-linecap="round" opacity=".3"/>
+  </g>
+
+  <circle cx="562" cy="247" r="7" fill="#C4E6AD"/>
+  <circle cx="237" cy="174" r="5" fill="#B99762"/>
+  <path d="M197 117c19-20 38-31 60-36" stroke="#F5F3E9" stroke-opacity=".34"
+        stroke-width="2" stroke-linecap="round"/>
+  <path d="M480 510c39-7 69-22 93-47" stroke="#C4E6AD" stroke-opacity=".34"
+        stroke-width="2" stroke-linecap="round"/>
+</svg>
