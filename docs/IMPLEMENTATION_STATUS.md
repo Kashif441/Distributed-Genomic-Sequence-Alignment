@@ -301,6 +301,11 @@ after the engine's process group is killed (`genomealign/engine.py`).
   overlapped the logo on narrow screens; the theme icon was faint in light mode; outdated
   record counts and URLs in the documentation.
 
+- Final re-run on commit `a8e09f7`: clean build without warnings, `make test` passed in full
+  (404 C++ checks, 6 CLI groups, MPI/hybrid suite, 27 Python tests). The demo, all four engines,
+  downloads, the scoring matrix, theme switching and a live benchmark were checked again in the
+  browser. No bugs found and no code changed.
+
 ## Files added or modified (summary)
 - C++: `include/{smith_waterman,sw_kernels,reference_search,json_output,cli,distributed}.h`,
   `src/{main,cli,json_output,reference_search,smith_waterman_serial,smith_waterman_openmp,smith_waterman_mpi,smith_waterman_hybrid}.cpp`, `Makefile`.
