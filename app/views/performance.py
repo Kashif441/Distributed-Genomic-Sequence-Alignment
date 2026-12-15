@@ -1,6 +1,7 @@
 import pandas as pd
 import streamlit as st
 
+import data_cache
 import plots
 import ui
 from genomealign import benchmark, config, datasets, engine
@@ -21,6 +22,13 @@ TABLE_COLUMNS = {"configuration": "Configuration", "processes": "Processes", "th
                  "max_ms": "Max ms", "stdev_ms": "Std dev ms", "median_wall_ms": "Wall ms",
                  "speedup": "Speedup ×", "efficiency_percent": "Efficiency %",
                  "same_result_as_serial": "Same result as serial"}
+
+
+@st.cache_resource(show_spinner=False, max_entries=24)
+def _figures(key: str, theme: str, _summary: pd.DataFrame) -> tuple:
+    """Plotly figures are costly to build; recorded runs reuse them per run and theme."""
+    return (plots.speedup_lines(_summary, "speedup"), plots.speedup_lines(_summary, "efficiency_percent"),
+            plots.runtime_bars(_summary))
 
 
 def render(summary: pd.DataFrame, raw: pd.DataFrame, hardware: dict, key: str) -> None:
@@ -46,23 +54,17 @@ def render(summary: pd.DataFrame, raw: pd.DataFrame, hardware: dict, key: str) -
         ui.note("Slower than sequential: " + ", ".join(slower["configuration"]) + ". Parallel start-up, "
                 "synchronisation and communication can outweigh the computation on small workloads — "
                 "this is reported, not hidden.")
+    speedup_fig, efficiency_fig, runtime_fig = _figures(key, ui.theme_name(), summary)
     c1, c2 = st.columns(2, gap="medium")
-    c1.plotly_chart(plots.speedup_lines(summary, "speedup"), width="stretch",
-                    config={"displayModeBar": False}, key=f"{key}_speedup")
-    c2.plotly_chart(plots.speedup_lines(summary, "efficiency_percent"), width="stretch",
-                    config={"displayModeBar": False}, key=f"{key}_eff")
-    st.plotly_chart(plots.runtime_bars(summary), width="stretch", config={"displayModeBar": False},
-                    key=f"{key}_bars")
+    c1.plotly_chart(speedup_fig, width="stretch", config={"displayModeBar": False}, key=f"{key}_speedup")
+    c2.plotly_chart(efficiency_fig, width="stretch", config={"displayModeBar": False}, key=f"{key}_eff")
+    st.plotly_chart(runtime_fig, width="stretch", config={"displayModeBar": False}, key=f"{key}_bars")
     table = summary[[c for c in TABLE_COLUMNS if c in summary]].rename(columns=TABLE_COLUMNS)
-    st.dataframe(table, hide_index=True, width="stretch", height=38 + 35 * len(table), column_config={
-        "Median ms": st.column_config.NumberColumn(format="%.1f"),
-        "Min ms": st.column_config.NumberColumn(format="%.1f"),
-        "Max ms": st.column_config.NumberColumn(format="%.1f"),
-        "Std dev ms": st.column_config.NumberColumn(format="%.1f"),
-        "Wall ms": st.column_config.NumberColumn(format="%.1f"),
-        "Speedup ×": st.column_config.NumberColumn(format="%.2f"),
-        "Efficiency %": st.column_config.NumberColumn(format="%.0f"),
-    })
+    one_decimal = {c: "{:.1f}" for c in ("Median ms", "Min ms", "Max ms", "Std dev ms", "Wall ms")}
+    ui.data_table(table.to_dict("records"),
+                  numeric=tuple(c for c in table.columns if c not in ("Configuration", "Same result as serial")),
+                  formats={**one_decimal, "Speedup ×": "{:.2f}", "Efficiency %": "{:.0f}"},
+                  booleans=("Same result as serial",))
     d1, d2, _ = st.columns([1, 1, 2])
     d1.download_button("Summary CSV", summary.to_csv(index=False), f"{key}_summary.csv", "text/csv",
                        width="stretch", key=f"{key}_dl_summary")
@@ -76,8 +78,12 @@ def render(summary: pd.DataFrame, raw: pd.DataFrame, hardware: dict, key: str) -
 
 recorded, live = st.tabs(["Recorded benchmark results", "Run a benchmark"])
 
-with recorded:
-    runs = benchmark.load_saved_runs()
+
+
+@st.fragment
+def recorded_runs() -> None:
+    """Switching between recorded runs reruns only this tab."""
+    runs = data_cache.saved_runs()
     if not runs:
         ui.note("No recorded runs yet. Generate them with <code>python scripts/benchmark.py</code> or "
                 "use the “Run a benchmark” tab.")
@@ -91,10 +97,14 @@ with recorded:
                    f"{hw.get('memory_gb', '?')} GB · {hw.get('cxx', '')} · Open MPI {hw.get('open_mpi', '?')}")
         render(run["summary"], run["raw"], hw, f"rec_{choice}")
 
+
+with recorded:
+    recorded_runs()
+
 with live:
     cpus = config.available_cpus()
-    modes = engine.available_modes()
-    synthetic_sets = [lib.key.split(":", 1)[1] for lib in datasets.list_libraries()
+    modes = data_cache.available_modes()
+    synthetic_sets = [lib.key.split(":", 1)[1] for lib in data_cache.libraries()
                       if lib.kind == datasets.SYNTHETIC]
     with st.container(border=True):
         c1, c2 = st.columns(2, gap="large")
@@ -166,8 +176,9 @@ with live:
         try:
             raw = benchmark.run_benchmark(plan, progress)
             summary = benchmark.summarize(raw)
-            hardware = benchmark.hardware_info()
+            hardware = data_cache.hardware()
             paths = benchmark.save_results(raw, summary, hardware, tag=f"ui-{workload.task}-{workload.dataset}")
+            data_cache.invalidate()
             st.session_state["perf_live"] = {"raw": raw, "summary": summary, "hardware": hardware,
                                              "saved": paths["summary"].name}
         except (SequenceError, engine.EngineError) as error:
@@ -177,4 +188,4 @@ with live:
     live_result = st.session_state.get("perf_live")
     if live_result:
         st.caption(f"Saved as results/benchmarks/{live_result['saved']}")
-        render(live_result["summary"], live_result["raw"], live_result["hardware"], "live")
+        render(live_result["summary"], live_result["raw"], live_result["hardware"], f"live_{live_result['saved'][:15]}")

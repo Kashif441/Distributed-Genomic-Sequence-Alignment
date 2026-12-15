@@ -93,6 +93,11 @@ Files: `include/{smith_waterman,sw_kernels,reference_search,json_output,cli,dist
   MPI LPT balance: 15.7–16.1 M cells per rank.
 - Files: `data/sources.json`, `data/real/*.fasta`, `data/metadata.json`, `data/README.md`, `genomealign/{config,fasta,ncbi,datasets}.py`.
 
+- Expanded 2026-12-15 to **1,000 genuine records** (400 bacterial 16S, 270 animal
+  COI, 205 plant rbcL, 125 human mRNA; 1,382,382 bp) with
+  `python scripts/download_dataset.py --expand`. Bulk queries and targets are
+  `bulk_term`/`bulk_target` in `data/sources.json`; one record per organism (per gene for human).
+
 ### Phase 3 — Synthetic generator ✅
 - `scripts/generate_dataset.py` + `genomealign/synthetic.py`: configurable
   length, seed, substitution/insertion/deletion rates, reference count and
@@ -249,6 +254,27 @@ hyper-threading + 8 efficiency cores), WSL2 Ubuntu with ~3.6 GB RAM, g++ 15.2
   `results/benchmarks/archive_sequential_order/` (see the methodology finding
   above).
 
+### Frontend optimisation and dark mode ✅ (2026-12-15)
+- Cached library, metadata, benchmark runs and figures (`app/data_cache.py`);
+  fragments for the inspectors and dataset browser; light HTML tables instead
+  of canvas grids; file watcher off (it polled the slow `/mnt/c` mount).
+- Navigation latency in headless Chrome (click to last DOM change, second
+  visit, one run each; "before" had 70 records, "after" 1,000):
+
+  | Page | Before (ms) | After (ms) |
+  |---|---|---|
+  | Datasets | 2237 | 517 |
+  | Performance | 1500 | 426 |
+  | Reference Search | 773 | 335 |
+  | Pairwise | 684 | 311 |
+  | About | 609 | 316 |
+  | Home | 737 | 466 |
+
+- Light and dark themes share one token set in `app/ui.py`; the navigation-bar
+  toggle keeps its state across pages in a session (a full browser reload returns to light).
+- Landing page: academic and toolchain labels removed; one-click demo searches
+  a 300-base fragment of *E. coli* `NR_114042.1` against all genuine records.
+
 ## Tests executed (final run, 2026-12-15, after `make clean && make`)
 | Command | Result |
 |---|---|
@@ -279,7 +305,7 @@ after the engine's process group is killed (`genomealign/engine.py`).
 - Benchmarks come from a single laptop under variable load (see above). They
   are not representative of dedicated HPC hardware.
 - Search uses a fixed linear gap penalty (no affine gaps). Results are
-  limited to the 70-record local library and are not species identification.
+  limited to the 1,000-record local library and are not species identification.
 - Matrix visualisation is limited to 300 × 300 (40,000 cells). Pairwise is
   limited to 36 M cells and search to 5,000-base queries, to stay within the
   ~3.6 GB available in WSL.

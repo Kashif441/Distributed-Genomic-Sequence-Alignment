@@ -1,6 +1,7 @@
 import pandas as pd
 import streamlit as st
 
+import data_cache
 import plots
 import ui
 from genomealign import config, datasets, synthetic
@@ -12,25 +13,29 @@ ui.page_header(
     "Genuine nucleotide records from NCBI GenBank and RefSeq, kept locally for offline searching. "
     "Every figure on this page is counted from the files on disk.")
 
-libraries = datasets.list_libraries()
-genuine = [lib for lib in libraries if lib.kind == datasets.GENUINE and lib.key != "real:all"]
-all_rows = [row for lib in genuine for row in datasets.library_records(lib)]
+libraries = data_cache.libraries()
+genuine = data_cache.genuine_categories()
+all_rows = data_cache.all_genuine_records()
 
 lengths = [r["length"] for r in all_rows]
 ui.tiles([
-    ("Genuine records", f"{len(all_rows)}", "NCBI GenBank / RefSeq"),
+    ("Genuine records", f"{len(all_rows):,}", "NCBI GenBank / RefSeq"),
     ("Categories", f"{len(genuine)}", ""),
     ("Total bases", f"{sum(lengths):,}", "searchable"),
     ("Mean length", f"{(sum(lengths) / len(lengths)) if lengths else 0:,.0f} bp",
      f"range {min(lengths) if lengths else 0:,}–{max(lengths) if lengths else 0:,}"),
-    ("Organisms", f"{len({r['organism'] for r in all_rows})}", "distinct names"),
+    ("Organisms", f"{len({r['organism'] for r in all_rows}):,}", "distinct names"),
 ], dark_first=True)
 
 browse, import_tab, upload_tab, synthetic_tab = st.tabs(
     ["Browse records", "Import from NCBI", "Upload FASTA library", "Generate synthetic data"])
 
-# ------------------------------------------------------------------ browse
-with browse:
+MAX_ROWS = 250
+
+
+@st.fragment
+def browse_records() -> None:
+    """Filtering and inspecting records reruns only this tab, not the whole page."""
     if not all_rows:
         ui.note("No genuine records are stored yet. Populate the library with "
                 "<code>python scripts/download_dataset.py</code> (requires internet access).")
@@ -38,21 +43,24 @@ with browse:
         labels = {lib.categories[0]: lib.label for lib in genuine}
         chosen = st.pills("Category", list(labels), selection_mode="multi", default=list(labels),
                           format_func=lambda k: labels[k], key="ds_categories")
-        rows = [r for r in all_rows if r["category"] in (chosen or [])]
-        frame = pd.DataFrame([{
-            "Organism": r["organism"], "Gene / product": r["gene"], "Accession": r["accession"],
-            "Category": r["category_label"], "Length (bp)": r["length"], "GC %": round(r["gc_percent"], 1),
-            "Retrieved": r["retrieved"], "Source": r["source_url"] or None,
-        } for r in rows])
-        st.caption(f"{len(rows)} of {len(all_rows)} records shown")
-        if not frame.empty:
-            st.dataframe(frame, hide_index=True, width="stretch", height=380, column_config={
-                "Source": st.column_config.LinkColumn(display_text="NCBI ↗"),
-                "Length (bp)": st.column_config.NumberColumn(format="%d"),
-            })
+        needle = st.text_input("Find", key="ds_find", placeholder="Organism, gene or accession",
+                               label_visibility="collapsed").strip().lower()
+        rows = [r for r in all_rows if r["category"] in (chosen or [])
+                and (not needle or needle in r["organism"].lower() or needle in (r["gene"] or "").lower()
+                     or needle in r["accession"].lower())]
+        shown = rows[:MAX_ROWS]
+        st.caption(f"{len(rows):,} of {len(all_rows):,} records match"
+                   + (f" · first {MAX_ROWS} listed — refine the search to narrow it down" if len(rows) > MAX_ROWS else ""))
+        if shown:
+            ui.data_table([{
+                "Organism": r["organism"], "Gene / product": r["gene"], "Accession": r["accession"],
+                "Category": r["category_label"], "Length (bp)": r["length"], "GC %": r["gc_percent"],
+                "Retrieved": r["retrieved"], "Source": r["source_url"] or None,
+            } for r in shown], numeric=("Length (bp)", "GC %"), formats={"Length (bp)": "{:,}", "GC %": "{:.1f}"},
+                links={"Source": "NCBI ↗"}, max_height=400)
 
             st.markdown("#### Record inspector")
-            lookup = {r["accession"]: r for r in rows}
+            lookup = {r["accession"]: r for r in shown}
             accession = st.selectbox("Record", list(lookup), key="ds_record",
                                      format_func=lambda a: f"{lookup[a]['organism']} · {lookup[a]['gene']} · {a}")
             record = lookup[accession]
@@ -91,10 +99,14 @@ with browse:
     custom = [lib for lib in libraries if lib.kind != datasets.GENUINE]
     if custom:
         st.markdown("#### Other libraries")
-        st.dataframe(pd.DataFrame([{
+        ui.data_table([{
             "Library": lib.label, "Type": "user upload (unverified)" if lib.kind == datasets.CUSTOM else "synthetic",
             "Records": lib.record_count, "Total bp": lib.total_bases, "Description": lib.description,
-        } for lib in custom]), hide_index=True, width="stretch")
+        } for lib in custom], numeric=("Records", "Total bp"), formats={"Total bp": "{:,}"}, wrap=("Description",))
+
+
+with browse:
+    browse_records()
 
 # ------------------------------------------------------------------ import
 with import_tab:
@@ -111,6 +123,7 @@ with import_tab:
             try:
                 report = datasets.import_accessions(accessions)
                 if report["added"]:
+                    data_cache.invalidate()
                     st.success(f"Imported: {', '.join(report['added'])}")
                 for line in report["skipped"]:
                     st.warning(line)
@@ -136,6 +149,7 @@ with upload_tab:
             try:
                 library, warnings = datasets.save_custom_library(
                     name or upload.name.rsplit(".", 1)[0], upload.getvalue().decode("utf-8", errors="replace"))
+                data_cache.invalidate()
                 st.success(f"Saved '{library.label}' with {library.record_count} records "
                            f"({library.total_bases:,} bp). It is now selectable in Reference Search.")
                 for warning in warnings[:10]:
@@ -166,6 +180,7 @@ with synthetic_tab:
                                        float(insertion), float(deletion))
         try:
             folder = synthetic.write(synthetic.generate(spec))
+            data_cache.invalidate()
             manifest = synthetic.load_manifest(spec.name)
             st.success(f"Created synthetic:{spec.name} — {manifest['reference_count']} references "
                        f"({manifest['reference_length_min']}–{manifest['reference_length_max']} bp), query "

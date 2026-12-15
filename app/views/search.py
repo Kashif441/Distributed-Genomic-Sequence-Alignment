@@ -3,6 +3,7 @@ import json
 import pandas as pd
 import streamlit as st
 
+import data_cache
 import plots
 import ui
 from genomealign import config, datasets, engine
@@ -13,9 +14,8 @@ ui.page_header(
     "Submit one DNA sequence. Our Smith–Waterman engine compares it with every record of the "
     "selected library on both strands and ranks the closest matches.")
 
-libraries = datasets.list_libraries()
+libraries = data_cache.libraries()
 by_key = {lib.key: lib for lib in libraries}
-genuine_singles = [lib for lib in libraries if lib.kind == datasets.GENUINE and lib.key != "real:all"]
 
 if "search_prefill" in st.session_state:
     st.session_state["search_query"] = st.session_state.pop("search_prefill")
@@ -26,7 +26,8 @@ def _set_query(text: str) -> None:
 
 
 def _insert_fragment() -> None:
-    record = datasets.find_record(st.session_state["sample_accession"])
+    wanted = st.session_state["sample_accession"]
+    record = next((r for r in data_cache.all_genuine_records() if r["accession"] == wanted), None)
     if record:
         start = int(st.session_state["sample_start"])
         length = int(st.session_state["sample_length"])
@@ -62,7 +63,7 @@ with left:
         with sample_tab:
             st.caption("Copy an exact fragment of a genuine record — a controlled test: its source "
                        "should rank first with 100% identity.")
-            rows = [r for lib in genuine_singles for r in datasets.library_records(lib)]
+            rows = data_cache.all_genuine_records()
             if rows:
                 lookup = {r["accession"]: r for r in rows}
                 accession = st.selectbox(
@@ -122,7 +123,8 @@ with right:
                         disabled=not query, key="run_search")
 
 current_signature = ui.signature(query, library_key, both, int(top), vars(scoring), vars(workers.normalized()))
-if run and query:
+autorun = st.session_state.pop("search_autorun", False)   # one-click demo from the home page
+if (run or autorun) and query:
     with st.spinner(f"Searching {library.record_count} references with {workers.label()}…"):
         try:
             result = engine.search(query, library, scoring, workers, top=int(top), both_strands=both)
@@ -178,11 +180,10 @@ table = pd.DataFrame([{
     "Reference range": f"{h['reference_start'] + 1}–{h['reference_end']}",
     "Tied": "yes" if h["tied"] else "", "Source": h.get("source_url") or None,
 } for h in hits])
-st.dataframe(table, hide_index=True, width="stretch", column_config={
-    "Identity %": st.column_config.ProgressColumn(format="%.1f%%", min_value=0, max_value=100),
-    "Query coverage %": st.column_config.ProgressColumn(format="%.1f%%", min_value=0, max_value=100),
-    "Source": st.column_config.LinkColumn(display_text="NCBI record"),
-})
+ui.data_table(table.to_dict("records"), numeric=("Rank", "Score", "Aligned length", "Matches", "Mismatches", "Gaps"),
+              formats={"Identity %": "{:.1f}%", "Query coverage %": "{:.1f}%"},
+              bars={"Identity %": 100, "Query coverage %": 100}, links={"Source": "NCBI ↗"},
+              max_height=460)
 if any(h["tied"] for h in hits):
     st.caption("Tied scores are ordered deterministically by library position.")
 
@@ -192,7 +193,11 @@ with chart_col:
     if result.get("rank_load"):
         st.plotly_chart(plots.rank_load(result["rank_load"]), width="stretch",
                         config={"displayModeBar": False})
-with detail_col:
+
+
+@st.fragment
+def inspector(hits: list[dict]) -> None:
+    """Switching between matches reruns only this panel, not the whole results page."""
     st.markdown("#### Alignment inspector")
     index = st.selectbox("Match", range(len(hits)), key="search_detail",
                          format_func=lambda i: f"#{hits[i]['rank']} · {hits[i].get('organism') or hits[i]['reference_id']}"
@@ -212,6 +217,10 @@ with detail_col:
         st.caption("Query positions are numbered on the reverse complement of the query.")
     if hit.get("source_url"):
         st.markdown(f"[Open {hit['reference_id']} at NCBI ↗]({hit['source_url']})")
+
+
+with detail_col:
+    inspector(hits)
 
 c1, c2, _ = st.columns([1, 1, 2])
 c1.download_button("Download JSON", json.dumps(result, indent=2), "genomealign_search.json",

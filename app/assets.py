@@ -144,19 +144,20 @@ def wavefront_diagram(n: int = 8, cell: int = 34) -> str:
         for j in range(n):
             d = i + j
             colour = palette[d % len(palette)] if d < 9 else "#ECE8D8"
+            klass = "" if d < 9 else ' class="empty"'
             text = IVORY if d < 9 and d % len(palette) < 3 else FOREST
             parts.append(f'<rect x="{j * cell}" y="{i * cell}" width="{cell - 3}" height="{cell - 3}" '
-                         f'rx="6" fill="{colour}"/>')
+                         f'rx="6" fill="{colour}"{klass}/>')
             if d < 9:
                 parts.append(f'<text x="{j * cell + (cell - 3) / 2}" y="{i * cell + cell / 2 + 3}" '
                              f'text-anchor="middle" font-size="12" font-family="Manrope" '
                              f'font-weight="700" fill="{text}">{d}</text>')
     parts.append(f'<text x="{size / 2}" y="-12" text-anchor="middle" font-size="13" '
-                 f'font-family="Manrope" font-weight="700" fill="{FOREST}">Sequence 2 →</text>')
+                 f'font-family="Manrope" font-weight="700" class="ink" fill="{FOREST}">Sequence 2 →</text>')
     parts.append(f'<text x="-14" y="{size / 2}" text-anchor="middle" font-size="13" font-family="Manrope" '
-                 f'font-weight="700" fill="{FOREST}" transform="rotate(-90 -14 {size / 2})">Sequence 1 →</text>')
+                 f'font-weight="700" class="ink" fill="{FOREST}" transform="rotate(-90 -14 {size / 2})">Sequence 1 →</text>')
     parts.append(f'<text x="{size / 2}" y="{size + 26}" text-anchor="middle" font-size="11.5" '
-                 f'font-family="Manrope" fill="#3D5246">Same number = same step, computed in parallel</text>')
+                 f'font-family="Manrope" class="soft" fill="#3D5246">Same number = same step, computed in parallel</text>')
     parts.append("</svg>")
     return "".join(parts)
 
@@ -169,7 +170,7 @@ def mpi_blocks_diagram(ranks: int = 4, rows: int = 6) -> str:
     for r in range(ranks):
         x = 10 + r * (w + 22)
         parts.append(f'<text x="{x + w / 2}" y="20" text-anchor="middle" font-size="13" '
-                     f'font-family="Manrope" font-weight="700" fill="{FOREST}">Rank {r}</text>')
+                     f'font-family="Manrope" font-weight="700" class="ink" fill="{FOREST}">Rank {r}</text>')
         for k in range(rows):
             y = 32 + k * h
             opacity = 1.0 if k <= rows - 1 - r else 0.28
@@ -178,13 +179,13 @@ def mpi_blocks_diagram(ranks: int = 4, rows: int = 6) -> str:
         if r < ranks - 1:
             for k in range(rows - 1 - r):
                 y = 32 + k * h + (h - 5) / 2
-                parts.append(f'<path d="M{x + w + 2},{y} L{x + w + 18},{y}" stroke="{FOREST}" '
+                parts.append(f'<path d="M{x + w + 2},{y} L{x + w + 18},{y}" stroke="{FOREST}" class="inks" '
                              f'stroke-width="1.6" marker-end="url(#arrowhead)"/>')
     parts.insert(1, f'<defs><marker id="arrowhead" markerWidth="7" markerHeight="7" refX="6" refY="3.5" '
-                    f'orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="{FOREST}"/></marker></defs>')
-    parts.append(f'<text x="10" y="{rows * h + 60}" font-size="12.5" font-family="Manrope" fill="#3D5246">'
+                    f'orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" class="ink" fill="{FOREST}"/></marker></defs>')
+    parts.append(f'<text x="10" y="{rows * h + 60}" font-size="12.5" font-family="Manrope" class="soft" fill="#3D5246">'
                  f'Each rank owns a column block; boundary columns flow right, chunk by chunk.</text>')
-    parts.append(f'<text x="10" y="{rows * h + 80}" font-size="12.5" font-family="Manrope" fill="#3D5246">'
+    parts.append(f'<text x="10" y="{rows * h + 80}" font-size="12.5" font-family="Manrope" class="soft" fill="#3D5246">'
                  f'Faded chunks are not yet computed: the pipeline fills like a wavefront.</text>')
     parts.append("</svg>")
     return "".join(parts)
@@ -200,21 +201,25 @@ def architecture_diagram() -> str:
     parts = ['<svg viewBox="0 0 700 210" xmlns="http://www.w3.org/2000/svg" role="img" '
              'aria-label="System architecture">',
              f'<defs><marker id="arch-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">'
-             f'<path d="M0,0 L8,4 L0,8 Z" fill="{FOREST}"/></marker></defs>']
+             f'<path d="M0,0 L8,4 L0,8 Z" class="ink" fill="{FOREST}"/></marker></defs>']
     for x, title, subtitle, fill, ink in boxes:
+        neutral = fill == IVORY          # follows the page theme; the coloured boxes keep their colours
+        box_class = 'class="boxl" ' if neutral else ""
+        text_class = 'class="ink" ' if neutral else ""
         parts.append(f'<rect x="{x}" y="40" width="150" height="104" rx="18" fill="{fill}" '
-                     f'stroke="{FOREST}" stroke-opacity=".18"/>')
+                     f'{box_class}stroke="{FOREST}" stroke-opacity=".18"/>')
         parts.append(f'<text x="{x + 75}" y="84" text-anchor="middle" font-family="Manrope" font-size="14" '
-                     f'font-weight="800" fill="{ink}">{title}</text>')
+                     f'font-weight="800" {text_class}fill="{ink}">{title}</text>')
+        ink = "var(--ink)" if neutral else ink
         parts.append(f'<foreignObject x="{x + 10}" y="94" width="130" height="44"><div '
                      f'xmlns="http://www.w3.org/1999/xhtml" style="font:500 11.5px Manrope,sans-serif;'
                      f'color:{ink};text-align:center;line-height:1.35;opacity:.9">{subtitle}</div>'
                      f'</foreignObject>')
     for x in (170, 340, 510):
-        parts.append(f'<path d="M{x + 2},92 L{x + 18},92" stroke="{FOREST}" stroke-width="2" '
+        parts.append(f'<path d="M{x + 2},92 L{x + 18},92" stroke="{FOREST}" class="inks" stroke-width="2" '
                      f'marker-end="url(#arch-arrow)"/>')
     parts.append(f'<text x="350" y="184" text-anchor="middle" font-family="Manrope" font-size="12.5" '
-                 f'fill="#3D5246">Subprocess calls use argument lists, time limits and process-group cleanup; '
+                 f'class="soft" fill="#3D5246">Subprocess calls use argument lists, time limits and process-group cleanup; '
                  f'results return as JSON.</text>')
     parts.append("</svg>")
     return "".join(parts)

@@ -2,6 +2,8 @@
 enableStaticServing = true
 maxUploadSize = 5
 runOnSave = false
+# The repository may sit on a slow (WSL /mnt) filesystem; polling it on every rerun costs latency.
+fileWatcherType = "none"
 headless = true
 
 [browser]

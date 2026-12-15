@@ -7,14 +7,29 @@
       "term_template": "\"{name}\"[Organism] AND 33175[BioProject] AND 1200:1600[SLEN]",
       "note": "RefSeq Targeted Loci: bacterial 16S rRNA (BioProject PRJNA33175).",
       "targets": [
-        "Escherichia coli", "Bacillus subtilis", "Staphylococcus aureus",
-        "Streptococcus pneumoniae", "Pseudomonas aeruginosa", "Mycobacterium tuberculosis",
-        "Salmonella enterica", "Listeria monocytogenes", "Clostridioides difficile",
-        "Lactobacillus acidophilus", "Vibrio cholerae", "Helicobacter pylori",
-        "Klebsiella pneumoniae", "Enterococcus faecalis", "Campylobacter jejuni",
-        "Bifidobacterium longum", "Neisseria meningitidis", "Legionella pneumophila",
-        "Streptomyces coelicolor", "Corynebacterium diphtheriae"
-      ]
+        "Escherichia coli",
+        "Bacillus subtilis",
+        "Staphylococcus aureus",
+        "Streptococcus pneumoniae",
+        "Pseudomonas aeruginosa",
+        "Mycobacterium tuberculosis",
+        "Salmonella enterica",
+        "Listeria monocytogenes",
+        "Clostridioides difficile",
+        "Lactobacillus acidophilus",
+        "Vibrio cholerae",
+        "Helicobacter pylori",
+        "Klebsiella pneumoniae",
+        "Enterococcus faecalis",
+        "Campylobacter jejuni",
+        "Bifidobacterium longum",
+        "Neisseria meningitidis",
+        "Legionella pneumophila",
+        "Streptomyces coelicolor",
+        "Corynebacterium diphtheriae"
+      ],
+      "bulk_term": "33175[BioProject] AND 1200:1600[SLEN]",
+      "bulk_target": 380
     },
     "animal_coi": {
       "label": "Animal mitochondrial COI",
@@ -22,12 +37,29 @@
       "term_template": "\"{name}\"[Organism] AND (COI[Gene] OR COX1[Gene]) AND 500:800[SLEN]",
       "note": "DNA barcode-length COI records (GenBank).",
       "targets": [
-        "Apis mellifera", "Drosophila melanogaster", "Danio rerio", "Bos taurus",
-        "Canis lupus", "Felis catus", "Gallus gallus", "Mus musculus", "Salmo salar",
-        "Anopheles gambiae", "Bombyx mori", "Danaus plexippus", "Lumbricus terrestris",
-        "Octopus vulgaris", "Rana temporaria", "Panthera leo", "Equus caballus",
-        "Sus scrofa", "Aedes aegypti", "Magallana gigas"
-      ]
+        "Apis mellifera",
+        "Drosophila melanogaster",
+        "Danio rerio",
+        "Bos taurus",
+        "Canis lupus",
+        "Felis catus",
+        "Gallus gallus",
+        "Mus musculus",
+        "Salmo salar",
+        "Anopheles gambiae",
+        "Bombyx mori",
+        "Danaus plexippus",
+        "Lumbricus terrestris",
+        "Octopus vulgaris",
+        "Rana temporaria",
+        "Panthera leo",
+        "Equus caballus",
+        "Sus scrofa",
+        "Aedes aegypti",
+        "Magallana gigas"
+      ],
+      "bulk_term": "(COI[Gene] OR COX1[Gene]) AND Metazoa[Organism] AND 550:800[SLEN]",
+      "bulk_target": 250
     },
     "plant_rbcl": {
       "label": "Plant chloroplast rbcL",
@@ -35,11 +67,24 @@
       "term_template": "\"{name}\"[Organism] AND rbcL[Gene] AND 500:1500[SLEN]",
       "note": "Chloroplast rbcL gene records (GenBank); whole plastomes excluded by length.",
       "targets": [
-        "Arabidopsis thaliana", "Oryza sativa", "Zea mays", "Triticum aestivum",
-        "Solanum lycopersicum", "Lathyrus oleraceus", "Nicotiana tabacum", "Helianthus annuus",
-        "Quercus robur", "Pinus sylvestris", "Ginkgo biloba", "Magnolia grandiflora",
-        "Coffea arabica", "Vitis vinifera", "Glycine max"
-      ]
+        "Arabidopsis thaliana",
+        "Oryza sativa",
+        "Zea mays",
+        "Triticum aestivum",
+        "Solanum lycopersicum",
+        "Lathyrus oleraceus",
+        "Nicotiana tabacum",
+        "Helianthus annuus",
+        "Quercus robur",
+        "Pinus sylvestris",
+        "Ginkgo biloba",
+        "Magnolia grandiflora",
+        "Coffea arabica",
+        "Vitis vinifera",
+        "Glycine max"
+      ],
+      "bulk_term": "rbcL[Gene] AND Embryophyta[Organism] AND 1200:1500[SLEN]",
+      "bulk_target": 190
     },
     "human_genes": {
       "label": "Human gene transcripts",
@@ -47,9 +92,24 @@
       "term_template": "\"Homo sapiens\"[Organism] AND {name}[Gene Name] AND refseq_select[filter] AND biomol_mrna[PROP] AND 300:7000[SLEN]",
       "note": "One RefSeq Select mRNA per gene (NM_ accessions).",
       "targets": [
-        "HBB", "HBA1", "INS", "TP53", "APOE", "GAPDH", "ACTB", "MB", "ALB",
-        "SOD1", "CYCS", "MC1R", "TTR", "LYZ", "KRAS"
-      ]
+        "HBB",
+        "HBA1",
+        "INS",
+        "TP53",
+        "APOE",
+        "GAPDH",
+        "ACTB",
+        "MB",
+        "ALB",
+        "SOD1",
+        "CYCS",
+        "MC1R",
+        "TTR",
+        "LYZ",
+        "KRAS"
+      ],
+      "bulk_term": "\"Homo sapiens\"[Organism] AND refseq_select[filter] AND biomol_mrna[PROP] AND 300:7000[SLEN]",
+      "bulk_target": 110
     }
   }
 }

@@ -75,7 +75,7 @@ class PageRenderTests(unittest.TestCase):
         self.assert_clean(app)
         result = app.session_state["search_result"]
         self.assertEqual(result["results"][0]["reference_id"], record["accession"])
-        self.assertEqual(len(app.dataframe), 1)
+        self.assertIn("ga-table", markdown_text(app))
         # Changing the inputs marks the results as stale instead of silently keeping them.
         app.text_area(key="search_query").set_value("ACGTACGTACGTAAAA")
         app.run()

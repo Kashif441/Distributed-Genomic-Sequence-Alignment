@@ -3,6 +3,7 @@ import json
 import pandas as pd
 import streamlit as st
 
+import data_cache
 import plots
 import ui
 from genomealign import config, datasets, engine
@@ -20,9 +21,7 @@ if "pair_seq1" not in st.session_state and "pair_seq2" not in st.session_state:
     st.session_state["pair_seq1"] = ">example_1\nACGTACGT"
     st.session_state["pair_seq2"] = ">example_2\nACGTCGT"
 
-rows = [r for lib in datasets.list_libraries()
-        if lib.kind == datasets.GENUINE and lib.key != "real:all"
-        for r in datasets.library_records(lib)]
+rows = data_cache.all_genuine_records()
 lookup = {r["accession"]: r for r in rows}
 
 

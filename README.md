@@ -55,6 +55,7 @@ Data commands (see [data/README.md](data/README.md)):
 
 ```sh
 python scripts/download_dataset.py            # genuine NCBI library (internet required)
+python scripts/download_dataset.py --expand   # grow it to about 1,000 records
 python scripts/generate_dataset.py --standard # reproducible synthetic benchmark sets
 python scripts/benchmark.py                   # measured benchmark suite -> results/benchmarks/
 ```
