@@ -1,0 +1,60 @@
+{
+  "description": "Hand-verified Smith-Waterman known-answer fixtures. Every engine must reproduce these exactly.",
+  "alignment_cases": [
+    {
+      "name": "plan_known_answer",
+      "seq1": "ACGTACGT", "seq2": "ACGTCGT",
+      "scoring": {"match": 2, "mismatch": -1, "gap": -2},
+      "score": 12, "aligned_sequence1": "ACGTACGT", "aligned_sequence2": "ACGT-CGT",
+      "identity_percent": 87.5, "matches": 7, "mismatches": 0, "gaps": 1
+    },
+    {
+      "name": "exact_match",
+      "seq1": "ACGT", "seq2": "acgt",
+      "scoring": {"match": 2, "mismatch": -1, "gap": -2},
+      "score": 8, "aligned_sequence1": "ACGT", "aligned_sequence2": "ACGT",
+      "identity_percent": 100.0, "matches": 4, "mismatches": 0, "gaps": 0
+    },
+    {
+      "name": "single_mismatch",
+      "seq1": "ACGTACGT", "seq2": "ACGAACGT",
+      "scoring": {"match": 2, "mismatch": -1, "gap": -2},
+      "score": 13, "aligned_sequence1": "ACGTACGT", "aligned_sequence2": "ACGAACGT",
+      "identity_percent": 87.5, "matches": 7, "mismatches": 1, "gaps": 0
+    },
+    {
+      "name": "gap",
+      "seq1": "ACGT", "seq2": "AGT",
+      "scoring": {"match": 2, "mismatch": -1, "gap": -1},
+      "score": 5, "aligned_sequence1": "ACGT", "aligned_sequence2": "A-GT",
+      "identity_percent": 75.0, "matches": 3, "mismatches": 0, "gaps": 1
+    },
+    {
+      "name": "local_region",
+      "seq1": "TTACGTAA", "seq2": "GGACGTCC",
+      "scoring": {"match": 2, "mismatch": -1, "gap": -2},
+      "score": 8, "aligned_sequence1": "ACGT", "aligned_sequence2": "ACGT",
+      "identity_percent": 100.0, "matches": 4, "mismatches": 0, "gaps": 0
+    },
+    {
+      "name": "zero_score",
+      "seq1": "AAAA", "seq2": "TTTT",
+      "scoring": {"match": 2, "mismatch": -1, "gap": -2},
+      "score": 0, "aligned_sequence1": "", "aligned_sequence2": "",
+      "identity_percent": 0.0, "matches": 0, "mismatches": 0, "gaps": 0
+    },
+    {
+      "name": "unknown_bases_never_match",
+      "seq1": "ACNGT", "seq2": "ACAGT",
+      "scoring": {"match": 2, "mismatch": -1, "gap": -2},
+      "score": 7, "aligned_sequence1": "ACNGT", "aligned_sequence2": "ACAGT",
+      "identity_percent": 80.0, "matches": 4, "mismatches": 1, "gaps": 0
+    }
+  ],
+  "invalid_inputs": [
+    {"name": "invalid_base", "seq1": "ACGX", "seq2": "ACGT", "error": "only A, C, G, T, and N"},
+    {"name": "rna_uracil", "seq1": "ACGU", "seq2": "ACGT", "error": "only A, C, G, T, and N"},
+    {"name": "empty", "seq1": "", "seq2": "ACGT", "error": "must not be empty"},
+    {"name": "positive_gap", "seq1": "ACGT", "seq2": "ACGT", "gap": "1", "error": "must not be positive"}
+  ]
+}

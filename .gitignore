@@ -67,3 +67,12 @@ vcpkg_installed/
 Testing/
 .cache/
 !Makefile
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Per-session artefacts from the web app (user uploads, interactive benchmark runs)
+data/custom/
+results/benchmarks/*-ui-*

@@ -1,0 +1,38 @@
+[server]
+enableStaticServing = true
+maxUploadSize = 5
+runOnSave = false
+headless = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+showSidebarNavigation = false
+showErrorDetails = "none"
+
+[theme]
+base = "light"
+primaryColor = "#304B3C"
+backgroundColor = "#F5F3E9"
+secondaryBackgroundColor = "#ECE8D8"
+textColor = "#142820"
+linkColor = "#304B3C"
+borderColor = "#D9D4C0"
+font = "Manrope, Inter, 'Segoe UI', system-ui, sans-serif"
+headingFont = "Manrope, Inter, 'Segoe UI', system-ui, sans-serif"
+codeFont = "'JetBrains Mono', 'Cascadia Code', Consolas, monospace"
+baseRadius = "0.75rem"
+baseFontSize = 16
+showWidgetBorder = true
+
+[[theme.fontFaces]]
+family = "Manrope"
+url = "app/static/fonts/Manrope-Variable.ttf"
+weight = "200 800"
+
+[[theme.fontFaces]]
+family = "JetBrains Mono"
+url = "app/static/fonts/JetBrainsMono-Variable.ttf"
+weight = "100 800"
