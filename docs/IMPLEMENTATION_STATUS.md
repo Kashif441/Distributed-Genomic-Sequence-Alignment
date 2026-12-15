@@ -286,6 +286,21 @@ hyper-threading + 8 efficiency cores), WSL2 Ubuntu with ~3.6 GB RAM, g++ 15.2
 A `ResourceWarning` from the timeout test was fixed by closing the pipes
 after the engine's process group is killed (`genomealign/engine.py`).
 
+### Submission check (2026-12-15)
+- `make clean`, `make` (no warnings) and `make test` pass in the working copy, and in a
+  fresh GitHub clone with a new virtual environment built from `requirements.txt`.
+- Engines: for one random genuine query per category (300 bases, all 1,000 references), all four
+  engines returned identical top-5 hits; five pairwise cases also gave identical alignments.
+- Data: 1,000 unique accessions, all with metadata. 60 randomly chosen records
+  were downloaded again from NCBI and all 60 sequences were identical.
+- Browser (headless Chrome): six pages, both themes, widths 1440/820/390: no exceptions and no
+  page-level horizontal overflow. Accession import, FASTA upload, synthetic generation, every
+  download button, the demo, all engines, the scoring matrix and a live benchmark
+  (12 configurations, all matching the sequential result) were exercised.
+- Fixed: dataset counts stayed stale until the next interaction after an import; the navigation
+  overlapped the logo on narrow screens; the theme icon was faint in light mode; outdated
+  record counts and URLs in the documentation.
+
 ## Files added or modified (summary)
 - C++: `include/{smith_waterman,sw_kernels,reference_search,json_output,cli,distributed}.h`,
   `src/{main,cli,json_output,reference_search,smith_waterman_serial,smith_waterman_openmp,smith_waterman_mpi,smith_waterman_hybrid}.cpp`, `Makefile`.
@@ -309,7 +324,9 @@ after the engine's process group is killed (`genomealign/engine.py`).
 - Matrix visualisation is limited to 300 × 300 (40,000 cells). Pairwise is
   limited to 36 M cells and search to 5,000-base queries, to stay within the
   ~3.6 GB available in WSL.
-- Importing from NCBI needs internet access. Imported and uploaded libraries
-  live in `data/custom/` (git-ignored) and are not persisted elsewhere.
-- Not pushed: all work is committed locally only, pending the owner's approval.
+- Importing from NCBI needs internet access. Imported records are
+  stored in `data/real/imported.fasta`; uploads live in `data/custom/` (git-ignored).
+- The theme choice lasts for the browser session; a full page reload returns to light.
+- 25 of the 1,000 genuine records share a sequence with another record (related
+  species with identical marker regions), so such matches tie and are ordered by library position.
 

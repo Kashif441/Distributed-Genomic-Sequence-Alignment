@@ -12,15 +12,19 @@
 ## Genuine reference library
 
 Downloaded on 2026-12-15 with `scripts/download_dataset.py` through the NCBI
-E-utilities API (`esearch` + `efetch`, GenBank XML). **70 records** in four
-categories:
+E-utilities API (`esearch` + `efetch`, GenBank XML). **1,000 records** in four
+categories (a curated core of 70, grown with `--expand`):
 
 | Category | Records | Selection (from `sources.json`) |
 |---|---|---|
-| Bacterial 16S rRNA | 20 | RefSeq Targeted Loci, BioProject PRJNA33175, 1,200–1,600 bp, one per target species |
-| Animal mitochondrial COI | 20 | `COI[Gene] OR COX1[Gene]`, 500–800 bp (barcode length) |
-| Plant chloroplast rbcL | 15 | `rbcL[Gene]`, 500–1,500 bp (excludes whole plastomes) |
-| Human gene transcripts | 15 | RefSeq Select mRNA (`NM_`), 300–7,000 bp |
+| Bacterial 16S rRNA | 400 | RefSeq Targeted Loci, BioProject PRJNA33175, 1,200–1,600 bp, one per target species |
+| Animal mitochondrial COI | 270 | `COI[Gene] OR COX1[Gene]`, 500–800 bp (barcode length) |
+| Plant chloroplast rbcL | 205 | `rbcL[Gene]`, 500–1,500 bp (excludes whole plastomes) |
+| Human gene transcripts | 125 | RefSeq Select mRNA (`NM_`), 300–7,000 bp |
+
+Expansion adds one record per organism (per gene for human) using each category's
+`bulk_term`. 25 records have the same sequence as another record, because closely
+related species can share an identical marker region.
 
 Sequences, accessions, organisms and annotations come only from NCBI. Nothing
 is hard-coded in application logic. `sources.json` lists only *which*
@@ -41,7 +45,7 @@ Entrez term used) and `genuine`.
 
 Sequences are stored uppercase. IUPAC ambiguity codes other than N
 (R, Y, K, M, S, W, B, D, H, V) are converted to **N**, and the number converted
-is recorded per record (5 bases in the whole library at download time). The
+is recorded per record (189 bases across 34 records). The
 engine scores N as a mismatch against everything, including another N.
 
 ## Commands
@@ -50,6 +54,7 @@ engine scores N as a mismatch against everything, including another N.
 # (re)populate the genuine library; rate-limited, retries, duplicate-safe
 python scripts/download_dataset.py
 python scripts/download_dataset.py --categories plant_rbcl human_genes
+python scripts/download_dataset.py --expand             # grow towards ~1,000 records
 python scripts/download_dataset.py --refresh            # rebuild categories
 python scripts/download_dataset.py --accession NM_000518.5 NR_024570.1
 

@@ -108,6 +108,20 @@ def browse_records() -> None:
 with browse:
     browse_records()
 
+
+def _finish(tab: str, messages: list[tuple[str, str]]) -> None:
+    """Reruns the page so counts and tables above the form include the new data."""
+    data_cache.invalidate()
+    st.session_state["datasets_flash"] = (tab, messages)
+    st.rerun()
+
+
+def _show_flash(tab: str) -> None:
+    if st.session_state.get("datasets_flash", ("",))[0] == tab:
+        for kind, text in st.session_state.pop("datasets_flash")[1]:
+            getattr(st, kind)(text)
+
+
 # ------------------------------------------------------------------ import
 with import_tab:
     st.markdown("Download additional genuine records from NCBI Nucleotide by accession number. "
@@ -118,13 +132,14 @@ with import_tab:
                                         "spaces or commas. Records longer than "
                                         f"{config.MAX_REFERENCE_LENGTH:,} bp are not imported.")
         submitted = st.form_submit_button("Import from NCBI", type="primary")
+    _show_flash("import")
     if submitted:
         with st.spinner("Contacting NCBI E-utilities…"):
             try:
                 report = datasets.import_accessions(accessions)
                 if report["added"]:
-                    data_cache.invalidate()
-                    st.success(f"Imported: {', '.join(report['added'])}")
+                    _finish("import", [("success", f"Imported: {', '.join(report['added'])}")]
+                            + [("warning", line) for line in report["skipped"]])
                 for line in report["skipped"]:
                     st.warning(line)
                 if not report["added"] and not report["skipped"]:
@@ -142,6 +157,7 @@ with upload_tab:
         name = st.text_input("Library name", placeholder="e.g. lab-isolates")
         upload = st.file_uploader("FASTA file", type=["fasta", "fa", "fna", "fas", "txt"])
         submitted = st.form_submit_button("Save library", type="primary")
+    _show_flash("upload")
     if submitted:
         if upload is None:
             st.error("Choose a FASTA file to upload.")
@@ -149,11 +165,9 @@ with upload_tab:
             try:
                 library, warnings = datasets.save_custom_library(
                     name or upload.name.rsplit(".", 1)[0], upload.getvalue().decode("utf-8", errors="replace"))
-                data_cache.invalidate()
-                st.success(f"Saved '{library.label}' with {library.record_count} records "
-                           f"({library.total_bases:,} bp). It is now selectable in Reference Search.")
-                for warning in warnings[:10]:
-                    st.warning(warning)
+                _finish("upload", [("success", f"Saved '{library.label}' with {library.record_count} records "
+                                    f"({library.total_bases:,} bp). It is now selectable in Reference Search.")]
+                        + [("warning", warning) for warning in warnings[:10]])
             except SequenceError as error:
                 st.error(str(error))
 
@@ -174,17 +188,18 @@ with synthetic_tab:
         deletion = c7.number_input("Deletion rate", 0.0, 0.5, 0.01, 0.005)
         query_length = st.slider("Query length", 10, 5000, 500)
         submitted = st.form_submit_button("Generate dataset", type="primary")
+    _show_flash("synthetic")
     if submitted:
         spec = synthetic.SyntheticSpec(name.strip().lower(), int(length), int(references),
                                        min(int(query_length), int(length)), int(seed), float(substitution),
                                        float(insertion), float(deletion))
         try:
             folder = synthetic.write(synthetic.generate(spec))
-            data_cache.invalidate()
             manifest = synthetic.load_manifest(spec.name)
-            st.success(f"Created synthetic:{spec.name} — {manifest['reference_count']} references "
-                       f"({manifest['reference_length_min']}–{manifest['reference_length_max']} bp), query "
-                       f"{manifest['query_length']} bp drawn from {manifest['query_source']}.")
-            st.caption(f"Saved to {folder.relative_to(config.REPO_ROOT)}")
+            _finish("synthetic", [
+                ("success", f"Created synthetic:{spec.name} — {manifest['reference_count']} references "
+                 f"({manifest['reference_length_min']}–{manifest['reference_length_max']} bp), query "
+                 f"{manifest['query_length']} bp drawn from {manifest['query_source']}."),
+                ("caption", f"Saved to {folder.relative_to(config.REPO_ROOT)}")])
         except (ValueError, FileExistsError) as error:
             st.error(str(error))

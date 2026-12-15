@@ -106,11 +106,12 @@ code { background: var(--bg2) !important; color: var(--ink) !important; }
 .st-key-theme_toggle button { border-radius: 999px !important; min-height: 2.4rem !important; width: 2.4rem;
   padding: 0 !important; border: 1px solid var(--line) !important; background: var(--card) !important; }
 .st-key-theme_toggle button:hover { background: var(--hover) !important; }
-.st-key-theme_toggle button p, .st-key-theme_toggle button span { color: var(--gold) !important; font-size: 1.15rem; }
+.st-key-theme_toggle button p, .st-key-theme_toggle button span { color: var(--accent) !important; font-size: 1.15rem; }
 @media (max-width: 900px) {
   .st-key-topnav [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; }
   .st-key-topnav [data-testid="stColumn"] { width: auto !important; flex: 0 0 auto !important; min-width: 0 !important; }
   .st-key-topnav [data-testid="stColumn"]:first-child { flex: 1 0 100% !important; }
+  .ga-brand { padding-bottom: 1.4rem; }   /* offsets the negative margin of Streamlit markdown */
   [class*="st-key-nav"] [data-testid="stPageLink"] a { padding: .38rem .75rem; }
 }
 @media (max-width: 640px) {

@@ -51,9 +51,10 @@ therefore works offline straight after cloning. Importing new accessions
 from NCBI needs internet access. You can optionally set the environment
 variables `NCBI_EMAIL` and `NCBI_API_KEY`; never commit them.
 
-Data commands (see [data/README.md](data/README.md)):
+Data commands (see [data/README.md](data/README.md)). Activate the environment first:
 
 ```sh
+source ~/venvs/genomealign/bin/activate
 python scripts/download_dataset.py            # genuine NCBI library (internet required)
 python scripts/download_dataset.py --expand   # grow it to about 1,000 records
 python scripts/generate_dataset.py --standard # reproducible synthetic benchmark sets
