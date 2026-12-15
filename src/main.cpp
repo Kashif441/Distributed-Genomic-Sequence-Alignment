@@ -1,116 +1,111 @@
+// genome_align: shared-memory executable (serial and OpenMP engines).
+
+#include "cli.h"
+#include "json_output.h"
+#include "reference_search.h"
 #include "smith_waterman.h"
 
-#include <iomanip>
+#include <chrono>
 #include <iostream>
 #include <stdexcept>
 #include <string>
 
 namespace {
 
-void print_usage(std::ostream& output) {
-    output << "Usage: genome_align --seq1 DNA --seq2 DNA "
-              "[--match N] [--mismatch N] [--gap N]\n"
-              "Defaults: --match 2 --mismatch -1 --gap -2\n"
-              "DNA alphabet: A, C, G, T, N (case-insensitive)\n";
+const char* const kModes = "serial|openmp";
+
+int run_align(const CliOptions& options) {
+    AlignmentOptions alignment_options;
+    alignment_options.export_matrix = options.export_matrix;
+    alignment_options.threads = options.threads;
+    alignment_options.tile_size = options.tile_size;
+
+    EngineInfo engine;
+    engine.mode = options.mode;
+    engine.threads = options.mode == "openmp" ? options.threads : 1;
+
+    const AlignmentResult result =
+        options.mode == "openmp"
+            ? smith_waterman_openmp(options.sequence1, options.sequence2,
+                                    options.scoring, alignment_options)
+            : smith_waterman_serial(options.sequence1, options.sequence2,
+                                    options.scoring, alignment_options);
+    write_alignment_json(std::cout, normalize_dna_sequence(options.sequence1),
+                         normalize_dna_sequence(options.sequence2), options.scoring,
+                         result, engine);
+    return 0;
 }
 
-long long parse_score(const std::string& value, const std::string& option) {
-    std::size_t parsed_characters = 0;
-    long long score = 0;
-    try {
-        score = std::stoll(value, &parsed_characters);
-    } catch (const std::exception&) {
-        throw std::invalid_argument("Invalid integer for " + option + ": " + value);
-    }
-    if (parsed_characters != value.size()) {
-        throw std::invalid_argument("Invalid integer for " + option + ": " + value);
-    }
-    return score;
-}
+int run_search(const CliOptions& options) {
+    validate_scoring(options.scoring);
+    const std::string query = normalize_dna_sequence(options.query);
+    const std::string query_rc = reverse_complement(query);
+    const std::vector<ReferenceRecord> references = read_fasta_library(options.libraries);
+    check_search_limits(query, references, options.both_strands);
 
-void write_json_string(std::ostream& output, const std::string& value) {
-    output << '"';
-    for (char character : value) {
-        if (character == '"' || character == '\\') {
-            output << '\\';
-        }
-        output << character;
+    std::vector<std::int32_t> indices(references.size());
+    for (std::size_t i = 0; i < references.size(); ++i) {
+        indices[i] = static_cast<std::int32_t>(i);
     }
-    output << '"';
+    const std::vector<SearchUnit> units =
+        make_search_units(references, indices, options.both_strands);
+
+    const auto start = std::chrono::steady_clock::now();
+    const std::vector<UnitScore> scores =
+        options.mode == "openmp"
+            ? score_units_openmp(query, query_rc, references, units, options.scoring,
+                                 options.threads)
+            : score_units_serial(query, query_rc, references, units, options.scoring);
+    const auto scored = std::chrono::steady_clock::now();
+    const std::vector<SearchHit> hits =
+        rank_and_refine(query, query_rc, references, scores, options.scoring, options.top);
+    const auto finished = std::chrono::steady_clock::now();
+
+    SearchSummary summary;
+    summary.mode = options.mode;
+    summary.threads = options.mode == "openmp" ? options.threads : 1;
+    summary.processes = 1;
+    summary.query_length = query.size();
+    summary.references = references.size();
+    summary.units = units.size();
+    for (const UnitScore& score : scores) {
+        summary.cells += score.cells;
+    }
+    summary.both_strands = options.both_strands;
+    summary.top = options.top;
+    summary.library_paths = options.libraries;
+    summary.scoring_ms = std::chrono::duration<double, std::milli>(scored - start).count();
+    summary.refinement_ms =
+        std::chrono::duration<double, std::milli>(finished - scored).count();
+    summary.total_ms = std::chrono::duration<double, std::milli>(finished - start).count();
+    write_search_json(std::cout, options.scoring, summary, references, hits);
+    return 0;
 }
 
 }  // namespace
 
 int main(int argc, char* argv[]) {
-    std::string sequence1;
-    std::string sequence2;
-    bool has_sequence1 = false;
-    bool has_sequence2 = false;
-    ScoringParameters scoring;
-
     try {
-        for (int i = 1; i < argc; ++i) {
-            const std::string option = argv[i];
-            if (option == "--help" || option == "-h") {
-                print_usage(std::cout);
-                return 0;
-            }
-            if (i + 1 >= argc) {
-                throw std::invalid_argument("Missing value for " + option);
-            }
-
-            const std::string value = argv[++i];
-            if (option == "--seq1") {
-                sequence1 = value;
-                has_sequence1 = true;
-            } else if (option == "--seq2") {
-                sequence2 = value;
-                has_sequence2 = true;
-            } else if (option == "--match") {
-                scoring.match = parse_score(value, option);
-            } else if (option == "--mismatch") {
-                scoring.mismatch = parse_score(value, option);
-            } else if (option == "--gap") {
-                scoring.gap = parse_score(value, option);
-            } else {
-                throw std::invalid_argument("Unknown option: " + option);
-            }
+        CliOptions options = parse_cli(argc, argv);
+        if (options.help) {
+            print_usage(std::cout, "genome_align", kModes);
+            return 0;
         }
-
-        if (!has_sequence1 || !has_sequence2) {
-            throw std::invalid_argument("Both --seq1 and --seq2 are required");
+        if (options.mode.empty()) {
+            options.mode = "serial";
         }
-
-        const std::string normalized_sequence1 = normalize_dna_sequence(sequence1);
-        const std::string normalized_sequence2 = normalize_dna_sequence(sequence2);
-        const AlignmentResult result =
-            smith_waterman(normalized_sequence1, normalized_sequence2, scoring);
-
-        std::cout << std::fixed << std::setprecision(6);
-        std::cout << "{\n  \"sequence1\": ";
-        write_json_string(std::cout, normalized_sequence1);
-        std::cout << ",\n  \"sequence2\": ";
-        write_json_string(std::cout, normalized_sequence2);
-        std::cout << ",\n  \"scoring\": {\"match\": " << scoring.match
-                  << ", \"mismatch\": " << scoring.mismatch
-                  << ", \"gap\": " << scoring.gap << "},\n"
-                  << "  \"score\": " << result.score << ",\n"
-                  << "  \"aligned_sequence1\": ";
-        write_json_string(std::cout, result.aligned_sequence1);
-        std::cout << ",\n  \"aligned_sequence2\": ";
-        write_json_string(std::cout, result.aligned_sequence2);
-        std::cout << ",\n  \"start1\": " << result.start1
-                  << ",\n  \"end1\": " << result.end1
-                  << ",\n  \"start2\": " << result.start2
-                  << ",\n  \"end2\": " << result.end2
-                  << ",\n  \"identity_percent\": " << result.identity_percent
-                  << ",\n  \"computation_time_ms\": "
-                  << result.computation_time_ms << "\n}\n";
+        if (options.mode != "serial" && options.mode != "openmp") {
+            throw std::invalid_argument(
+                "genome_align supports --mode serial or openmp; use genome_align_mpi "
+                "for mpi and hybrid");
+        }
+        if (options.mode == "serial" && options.threads != 1) {
+            throw std::invalid_argument("--threads requires --mode openmp");
+        }
+        return options.task == "search" ? run_search(options) : run_align(options);
     } catch (const std::exception& error) {
         std::cerr << "Error: " << error.what() << '\n';
-        print_usage(std::cerr);
+        print_usage(std::cerr, "genome_align", kModes);
         return 1;
     }
-
-    return 0;
 }

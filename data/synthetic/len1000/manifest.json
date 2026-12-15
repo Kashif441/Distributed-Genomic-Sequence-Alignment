@@ -1,0 +1,25 @@
+{
+  "synthetic": true,
+  "warning": "Synthetic data generated for testing and benchmarking. Not biological.",
+  "generator": "scripts/generate_dataset.py",
+  "generator_version": 1,
+  "created": "2026-12-15T00:05:43+00:00",
+  "parameters": {
+    "name": "len1000",
+    "length": 1000,
+    "references": 96,
+    "query_length": 1000,
+    "seed": 1000,
+    "substitution_rate": 0.05,
+    "insertion_rate": 0.01,
+    "deletion_rate": 0.01,
+    "query_source": 0
+  },
+  "query_source": "SYN_len1000_0001",
+  "query_offset": 0,
+  "query_length": 997,
+  "reference_count": 96,
+  "reference_length_min": 991,
+  "reference_length_max": 1011,
+  "total_bases": 96043
+}

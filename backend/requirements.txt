@@ -1,1 +1,3 @@
+# Dependencies of the earlier sequential-only prototype (backend/app.py).
+# The full application uses ../requirements.txt, which is a superset.
 streamlit>=1.36,<2.0

@@ -1,0 +1,12 @@
+{
+  "timestamp": "2026-12-15T00:15:16+00:00",
+  "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "python": "3.14.4",
+  "available_cpus": 12,
+  "compiler_flags": "-std=c++17 -O2 -fopenmp (g++ / mpic++)",
+  "cpu_model": "13th Gen Intel(R) Core(TM) i7-1355U",
+  "memory_gb": 3.59,
+  "cxx": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "mpicxx": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "open_mpi": ""
+}

@@ -47,7 +47,6 @@ cmake-build-*/
 CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
-Makefile
 install_manifest.txt
 compile_commands.json
 
@@ -66,4 +65,34 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
-!Makefile
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Secrets and credentials (NCBI_API_KEY etc. are read from the environment)
+.env
+.env.*
+*.pem
+*.key
+credentials*.json
+secrets*.json
+.streamlit/secrets.toml
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Per-session artefacts from the web app (user uploads, interactive benchmark runs)
+data/custom/
+results/benchmarks/*-ui-*

@@ -1,0 +1,7 @@
+# GenomeAlign Studio — Python dependencies (Python 3.11+).
+# Versions below are the ones the full test suite was run with.
+streamlit>=1.68,<2.0
+plotly>=7.2,<8.0
+pandas>=3.1,<4.0
+numpy>=2.5,<3.0
+requests>=2.34,<3.0

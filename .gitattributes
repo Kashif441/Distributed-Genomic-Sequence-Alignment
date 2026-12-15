@@ -1,0 +1,5 @@
+# Normalise text files to LF so the sources build identically on Linux/WSL.
+* text=auto eol=lf
+*.ttf binary
+*.png binary
+*.docx binary

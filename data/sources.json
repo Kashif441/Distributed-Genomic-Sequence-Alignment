@@ -1,0 +1,55 @@
+{
+  "description": "Selection criteria for the genuine reference library. Only organism or gene names and Entrez filters are listed here; every sequence, accession and annotation is retrieved from NCBI by scripts/download_dataset.py.",
+  "categories": {
+    "bacterial_16s": {
+      "label": "Bacterial 16S rRNA",
+      "molecule": "16S ribosomal RNA gene",
+      "term_template": "\"{name}\"[Organism] AND 33175[BioProject] AND 1200:1600[SLEN]",
+      "note": "RefSeq Targeted Loci: bacterial 16S rRNA (BioProject PRJNA33175).",
+      "targets": [
+        "Escherichia coli", "Bacillus subtilis", "Staphylococcus aureus",
+        "Streptococcus pneumoniae", "Pseudomonas aeruginosa", "Mycobacterium tuberculosis",
+        "Salmonella enterica", "Listeria monocytogenes", "Clostridioides difficile",
+        "Lactobacillus acidophilus", "Vibrio cholerae", "Helicobacter pylori",
+        "Klebsiella pneumoniae", "Enterococcus faecalis", "Campylobacter jejuni",
+        "Bifidobacterium longum", "Neisseria meningitidis", "Legionella pneumophila",
+        "Streptomyces coelicolor", "Corynebacterium diphtheriae"
+      ]
+    },
+    "animal_coi": {
+      "label": "Animal mitochondrial COI",
+      "molecule": "cytochrome c oxidase subunit I (COI) gene",
+      "term_template": "\"{name}\"[Organism] AND (COI[Gene] OR COX1[Gene]) AND 500:800[SLEN]",
+      "note": "DNA barcode-length COI records (GenBank).",
+      "targets": [
+        "Apis mellifera", "Drosophila melanogaster", "Danio rerio", "Bos taurus",
+        "Canis lupus", "Felis catus", "Gallus gallus", "Mus musculus", "Salmo salar",
+        "Anopheles gambiae", "Bombyx mori", "Danaus plexippus", "Lumbricus terrestris",
+        "Octopus vulgaris", "Rana temporaria", "Panthera leo", "Equus caballus",
+        "Sus scrofa", "Aedes aegypti", "Magallana gigas"
+      ]
+    },
+    "plant_rbcl": {
+      "label": "Plant chloroplast rbcL",
+      "molecule": "ribulose-1,5-bisphosphate carboxylase/oxygenase large subunit (rbcL) gene",
+      "term_template": "\"{name}\"[Organism] AND rbcL[Gene] AND 500:1500[SLEN]",
+      "note": "Chloroplast rbcL gene records (GenBank); whole plastomes excluded by length.",
+      "targets": [
+        "Arabidopsis thaliana", "Oryza sativa", "Zea mays", "Triticum aestivum",
+        "Solanum lycopersicum", "Lathyrus oleraceus", "Nicotiana tabacum", "Helianthus annuus",
+        "Quercus robur", "Pinus sylvestris", "Ginkgo biloba", "Magnolia grandiflora",
+        "Coffea arabica", "Vitis vinifera", "Glycine max"
+      ]
+    },
+    "human_genes": {
+      "label": "Human gene transcripts",
+      "molecule": "RefSeq mRNA (RefSeq Select transcript)",
+      "term_template": "\"Homo sapiens\"[Organism] AND {name}[Gene Name] AND refseq_select[filter] AND biomol_mrna[PROP] AND 300:7000[SLEN]",
+      "note": "One RefSeq Select mRNA per gene (NM_ accessions).",
+      "targets": [
+        "HBB", "HBA1", "INS", "TP53", "APOE", "GAPDH", "ACTB", "MB", "ALB",
+        "SOD1", "CYCS", "MC1R", "TTR", "LYZ", "KRAS"
+      ]
+    }
+  }
+}
